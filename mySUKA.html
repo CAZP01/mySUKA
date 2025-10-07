@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Website Pendataan Mahasiswa</title>
+  <link rel="stylesheet" href="mySUKA.css">
+</head>
+<body>
+  <div class="container">
+    <h2>📋 Pendataan Mahasiswa</h2>
+
+    <form id="form">
+      <input type="hidden" id="editId">
+      <input type="text" id="nama" placeholder="Nama Mahasiswa" required>
+      <input type="text" id="nim" placeholder="NIM" required>
+      <input type="date" id="tgl" required>
+      <textarea id="alamat" placeholder="Alamat" required></textarea>
+      <button type="submit">💾 Simpan</button>
+    </form>
+
+    <h2>📚 Daftar Mahasiswa</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Nama</th>
+          <th>NIM</th>
+          <th>Tanggal Lahir</th>
+          <th>Alamat</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="data"></tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc } 
+      from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+       apiKey: "AIzaSyC-aS0Kn2SuwwQt8EmsgN-c8ubmdueJwWU",
+       authDomain: "searching-cdfc5.firebaseapp.com",
+       projectId: "searching-cdfc5",
+       storageBucket: "searching-cdfc5.firebasestorage.app",
+       messagingSenderId: "770673350987",
+       appId: "1:770673350987:web:faedec372fdd416fcbf0ce",
+       measurementId: "G-457W1EPQJ9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const form = document.getElementById("form");
+    const tbody = document.getElementById("data");
+    const colRef = collection(db, "mahasiswa");
+
+    async function loadData() {
+      tbody.innerHTML = "";
+      const snapshot = await getDocs(colRef);
+      let i = 1;
+      snapshot.forEach(docSnap => {
+        const mhs = docSnap.data();
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="No">${i++}</td>
+          <td data-label="Nama">${mhs.nama}</td>
+          <td data-label="NIM">${mhs.nim}</td>
+          <td data-label="Tanggal Lahir">${mhs.tgl}</td>
+          <td data-label="Alamat">${mhs.alamat}</td>
+          <td data-label="Aksi" class="actions">
+            <button class="edit" onclick="editData('${docSnap.id}','${mhs.nama}','${mhs.nim}','${mhs.tgl}','${mhs.alamat}')">Edit</button>
+            <button class="delete" onclick="hapusData('${docSnap.id}')">Hapus</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nama = document.getElementById("nama").value;
+      const nim = document.getElementById("nim").value;
+      const tgl = document.getElementById("tgl").value;
+      const alamat = document.getElementById("alamat").value;
+      const editId = document.getElementById("editId").value;
+
+      if(editId){
+        const ref = doc(db, "mahasiswa", editId);
+        await updateDoc(ref, { nama, nim, tgl, alamat });
+        document.getElementById("editId").value = "";
+      } else {
+        await addDoc(colRef, { nama, nim, tgl, alamat });
+      }
+
+      form.reset();
+      loadData();
+    });
+
+    window.editData = function(id,nama,nim,tgl,alamat){
+      document.getElementById("editId").value = id;
+      document.getElementById("nama").value = nama;
+      document.getElementById("nim").value = nim;
+      document.getElementById("tgl").value = tgl;
+      document.getElementById("alamat").value = alamat;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.hapusData = async function(id){
+      if(confirm("Yakin ingin menghapus data ini?")){
+        await deleteDoc(doc(db, "mahasiswa", id));
+        loadData();
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
